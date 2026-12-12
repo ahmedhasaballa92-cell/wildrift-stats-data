@@ -1,0 +1,36 @@
+name: Update Wild Rift Stats
+
+on:
+  schedule:
+    - cron: "0 */12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check-and-update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Update timestamp
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = "wildrift_merged_latest.json";
+            const data = JSON.parse(fs.readFileSync(path, "utf8"));
+            data.generated_at = new Date().toISOString();
+            fs.writeFileSync(path, JSON.stringify(data, null, 2) + "\n");
+          '
+
+      - name: Commit changes if updated
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add wildrift_merged_latest.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: update wildrift_merged_latest.json"
+            git push
+          fi
